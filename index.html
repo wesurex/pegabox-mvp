@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PegaBox — Protótipo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <template id="__bundler_thumbnail" data-bg-color="#0f172a">
+    <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="400" fill="#0f172a"/>
+      <!-- Phone silhouette -->
+      <rect x="130" y="50" width="140" height="300" rx="22" fill="#1e40af"/>
+      <rect x="142" y="70" width="116" height="260" rx="12" fill="#0f172a"/>
+      <!-- Notch -->
+      <rect x="170" y="70" width="60" height="14" rx="7" fill="#1e40af"/>
+      <!-- Screen content suggestion -->
+      <rect x="154" y="100" width="92" height="12" rx="4" fill="#1e40af" opacity="0.7"/>
+      <rect x="154" y="120" width="60" height="8" rx="3" fill="#374151" opacity="0.7"/>
+      <!-- Package icon -->
+      <rect x="162" y="148" width="76" height="64" rx="10" fill="#f97316" opacity="0.9"/>
+      <rect x="162" y="148" width="76" height="20" rx="10" fill="#ea580c"/>
+      <rect x="195" y="148" width="10" height="64" fill="#ea580c"/>
+      <!-- Bottom nav dots -->
+      <circle cx="170" cy="310" r="5" fill="#1e40af"/>
+      <circle cx="188" cy="310" r="5" fill="#374151"/>
+      <circle cx="206" cy="310" r="5" fill="#374151"/>
+      <circle cx="224" cy="310" r="5" fill="#374151"/>
+      <circle cx="242" cy="310" r="5" fill="#374151"/>
+    </svg>
+  </template>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+    }
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #fff;
+      border-radius: 50px;
+      overflow: hidden;
+      position: relative;
+      box-shadow:
+        0 0 0 2px #333,
+        0 0 0 6px #1a1a1a,
+        0 40px 80px rgba(0,0,0,0.8);
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    /* Notch */
+    .phone-frame::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 30px;
+      background: #1a1a1a;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+    /* Home indicator */
+    .phone-frame::after {
+      content: '';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 5px;
+      background: #1a1a1a;
+      border-radius: 3px;
+      z-index: 100;
+    }
+    .screen-content {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .screen-content::-webkit-scrollbar { display: none; }
+
+    .screen-enter {
+      animation: slideIn 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(30px); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0%   { transform: scale(1);   opacity: 0.8; }
+      70%  { transform: scale(1.4); opacity: 0; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .status-bar {
+      height: 44px;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 24px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+      justify-content: space-between;
+    }
+    .toggle-track {
+      width: 50px;
+      height: 28px;
+      border-radius: 14px;
+      transition: background 0.25s;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      transition: left 0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+    }
+    .modal-sheet {
+      width: 100%;
+      background: #fff;
+      border-radius: 24px 24px 0 0;
+      padding: 24px 24px 40px;
+      animation: sheetUp 0.3s cubic-bezier(0.4,0,0.2,1) forwards;
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+    .plan-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 4px 20px 8px;
+      scrollbar-width: none;
+    }
+    .plan-scroll::-webkit-scrollbar { display: none; }
+
+    @media (max-height: 850px) {
+      body { align-items: flex-start; padding: 20px 0; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── Palette ─────────────────────────────────────────────────
+const C = {
+  blue:   '#1E40AF',
+  blueLt: '#EFF6FF',
+  orange: '#F97316',
+  orangeLt: '#FFF7ED',
+  gray:   '#F3F4F6',
+  grayMd: '#9CA3AF',
+  text:   '#111827',
+  sub:    '#6B7280',
+};
+
+// ── Mock data ────────────────────────────────────────────────
+const DELIVERIES_TODAY = [
+  { id: 1, carrier: 'Shopee',          icon: '🛍️', time: '08:42', status: 'Aguardando retirada', color: '#EE4D2D' },
+  { id: 2, carrier: 'Mercado Envios',  icon: '🟡', time: '10:15', status: 'Retirado',             color: '#FFE600' },
+  { id: 3, carrier: 'Correios',        icon: '📮', time: '13:57', status: 'Aguardando retirada', color: '#003DA5' },
+];
+
+const HISTORY = [
+  { id: 1,  carrier: 'Amazon',         icon: '📦', desc: 'Fone de ouvido Bluetooth',    date: '26/04 · 09:10', status: 'Retirado',             color: '#FF9900' },
+  { id: 2,  carrier: 'Shopee',         icon: '🛍️', desc: 'Camiseta básica pack 3un',    date: '26/04 · 08:42', status: 'Aguardando retirada', color: '#EE4D2D' },
+  { id: 3,  carrier: 'Correios',       icon: '📮', desc: 'Documento registrado',         date: '26/04 · 13:57', status: 'Aguardando retirada', color: '#003DA5' },
+  { id: 4,  carrier: 'Mercado Envios', icon: '🟡', desc: 'Carregador portátil 20.000mAh',date: '25/04 · 11:22', status: 'Retirado',             color: '#FFE600' },
+  { id: 5,  carrier: 'Magalu',         icon: '🛒', desc: 'Luminária de mesa LED',        date: '25/04 · 14:38', status: 'Retirado',             color: '#D01F2F' },
+  { id: 6,  carrier: 'Amazon',         icon: '📦', desc: 'Livro: Clean Code',            date: '24/04 · 08:05', status: 'Retirado',             color: '#FF9900' },
+  { id: 7,  carrier: 'Shopee',         icon: '🛍️', desc: 'Suporte para celular veicular',date: '23/04 · 16:44', status: 'Retirado',             color: '#EE4D2D' },
+  { id: 8,  carrier: 'Correios',       icon: '📮', desc: 'Carta registrada',             date: '21/04 · 10:10', status: 'Retirado',             color: '#003DA5' },
+  { id: 9,  carrier: 'Magalu',         icon: '🛒', desc: 'Ventilador de mesa',           date: '18/04 · 09:55', status: 'Retirado',             color: '#D01F2F' },
+  { id: 10, carrier: 'Mercado Envios', icon: '🟡', desc: 'Squeeze academia 700ml',       date: '15/04 · 13:10', status: 'Retirado',             color: '#FFE600' },
+];
+
+const FAMILY = [
+  { id: 1, name: 'Ana Rodrigues',  role: 'Administrador', initials: 'AR', color: '#1E40AF', canOpen: true,  canNotify: true,  canHistory: true  },
+  { id: 2, name: 'Carlos Souza',   role: 'Morador',       initials: 'CS', color: '#7C3AED', canOpen: true,  canNotify: true,  canHistory: false },
+  { id: 3, name: 'Lúcia Pereira',  role: 'Morador',       initials: 'LP', color: '#059669', canOpen: false, canNotify: true,  canHistory: false },
+];
+
+const PLANS = [
+  {
+    id: 'essencial', name: 'Essencial', price: '29,90', period: 'mês',
+    features: ['1 locker ativo', 'Notificações por push', 'Histórico 30 dias', '1 usuário', 'Suporte por email'],
+    missing: ['Família', 'Alexa/Google Home', 'Alto contraste'],
+  },
+  {
+    id: 'familia', name: 'Família', price: '49,90', period: 'mês', popular: true,
+    features: ['2 lockers ativos', 'Notificações por push', 'Histórico 90 dias', 'Até 5 usuários', 'Alexa & Google Home', 'Suporte prioritário'],
+    missing: ['Alto contraste'],
+  },
+  {
+    id: 'premium', name: 'Premium', price: '79,90', period: 'mês',
+    features: ['Lockers ilimitados', 'Notificações por push', 'Histórico ilimitado', 'Usuários ilimitados', 'Alexa & Google Home', 'Alto contraste', 'Suporte 24/7 por chat'],
+    missing: [],
+  },
+];
+
+// ── Lucide icon wrapper ─────────────────────────────────────
+function buildChildren(parent, children) {
+  if (!Array.isArray(children)) return;
+  children.forEach(child => {
+    if (!Array.isArray(child)) return;
+    const [tag, attrs, grandchildren] = child;
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, v));
+    if (grandchildren) buildChildren(el, grandchildren);
+    parent.appendChild(el);
+  });
+}
+
+function Icon({ name, size = 20, color = 'currentColor', strokeWidth = 2 }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!ref.current || !window.lucide) return;
+    ref.current.innerHTML = '';
+    const iconData = window.lucide[name];
+    if (!iconData || !Array.isArray(iconData)) return;
+    const [,, children] = iconData;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', color);
+    svg.setAttribute('stroke-width', strokeWidth);
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    buildChildren(svg, children);
+    ref.current.appendChild(svg);
+  }, [name, size, color, strokeWidth]);
+  return <span ref={ref} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}></span>;
+}
+
+// ── Status bar ───────────────────────────────────────────────
+function StatusBar() {
+  return (
+    <div style={{ height: 44, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '0 24px 6px', fontSize: 12, fontWeight: 600, color: '#1e293b' }}>
+      <span>9:41</span>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="none">
+          <rect x="0" y="7" width="3" height="4" rx="0.6" fill="#1e293b"/>
+          <rect x="4.5" y="4.5" width="3" height="6.5" rx="0.6" fill="#1e293b"/>
+          <rect x="9" y="2" width="3" height="9" rx="0.6" fill="#1e293b"/>
+          <rect x="13.5" y="0" width="2.5" height="11" rx="0.6" fill="#1e293b" opacity="0.3"/>
+        </svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="none">
+          <path d="M7.5 2.5C9.5 2.5 11.2 3.3 12.5 4.6L13.5 3.6C11.9 2 9.8 1 7.5 1C5.2 1 3.1 2 1.5 3.6L2.5 4.6C3.8 3.3 5.5 2.5 7.5 2.5Z" fill="#1e293b"/>
+          <path d="M7.5 6C8.7 6 9.7 6.5 10.5 7.2L11.5 6.2C10.4 5.2 8.9 4.5 7.5 4.5C5.9 4.5 4.6 5.2 3.5 6.2L4.5 7.2C5.3 6.5 6.3 6 7.5 6Z" fill="#1e293b"/>
+          <circle cx="7.5" cy="9.5" r="1.5" fill="#1e293b"/>
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#1e293b" strokeOpacity="0.3"/>
+          <rect x="2" y="2" width="18" height="8" rx="2" fill="#1e293b"/>
+          <path d="M23 4V8C23.8 7.5 24.5 6.9 24.5 6C24.5 5.1 23.8 4.5 23 4Z" fill="#1e293b" fillOpacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+// ── Toggle ───────────────────────────────────────────────────
+function Toggle({ on, onChange }) {
+  return (
+    <div
+      className="toggle-track"
+      style={{ background: on ? C.blue : '#D1D5DB' }}
+      onClick={() => onChange(!on)}
+    >
+      <div className="toggle-thumb" style={{ left: on ? 25 : 3 }} />
+    </div>
+  );
+}
+
+// ── Bottom nav ───────────────────────────────────────────────
+const NAV = [
+  { id: 'home',          label: 'Início',       icon: 'Home' },
+  { id: 'history',       label: 'Histórico',    icon: 'ClipboardList' },
+  { id: 'family',        label: 'Família',      icon: 'Users' },
+  { id: 'accessibility', label: 'Acesso',       icon: 'Accessibility' },
+  { id: 'plan',          label: 'Plano',        icon: 'CreditCard' },
+];
+
+function BottomNav({ active, onNav }) {
+  return (
+    <div style={{
+      height: 66,
+      background: '#fff',
+      borderTop: '1px solid #F1F5F9',
+      display: 'flex',
+      alignItems: 'stretch',
+      flexShrink: 0,
+    }}>
+      {NAV.map(n => {
+        const isActive = n.id === active;
+        return (
+          <button
+            key={n.id}
+            onClick={() => onNav(n.id)}
+            style={{
+              flex: 1,
+              border: 'none',
+              background: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 3,
+              color: isActive ? C.orange : C.grayMd,
+              paddingBottom: 6,
+              transition: 'color 0.2s',
+            }}
+          >
+            <Icon name={n.icon} size={22} color={isActive ? C.orange : C.grayMd} strokeWidth={isActive ? 2.2 : 1.8} />
+            <span style={{ fontSize: 10, fontWeight: isActive ? 600 : 400, lineHeight: 1 }}>{n.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREEN 1: HOME
+// ══════════════════════════════════════════════════════════════
+function HomeScreen({ onSchedule }) {
+  return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC' }}>
+      {/* Header */}
+      <div style={{ background: C.blue, padding: '12px 20px 28px', borderRadius: '0 0 28px 28px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 500 }}>Olá, Ana 👋</p>
+            <h1 style={{ color: '#fff', fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 2 }}>Meu PegaBox</h1>
+          </div>
+          <div style={{
+            width: 44, height: 44, borderRadius: 22,
+            background: 'rgba(255,255,255,0.2)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            border: '2px solid rgba(255,255,255,0.4)',
+            fontSize: 18, fontWeight: 700, color: '#fff',
+          }}>AR</div>
+        </div>
+
+        {/* Locker status card */}
+        <div style={{
+          marginTop: 16,
+          background: 'rgba(255,255,255,0.15)',
+          borderRadius: 20,
+          padding: '14px 18px',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255,255,255,0.2)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 14,
+        }}>
+          <div style={{
+              width: 44, height: 44, borderRadius: 22,
+              background: '#10B981',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Icon name="ShieldCheck" size={22} color="#fff" />
+            </div>
+          <div>
+            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 500 }}>Status do locker</p>
+            <p style={{ color: '#fff', fontSize: 16, fontWeight: 700 }}>Fechado e seguro</p>
+          </div>
+          <div style={{ marginLeft: 'auto', background: '#10B981', borderRadius: 10, padding: '4px 10px' }}>
+            <span style={{ color: '#fff', fontSize: 11, fontWeight: 700 }}>ATIVO</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '20px 20px 100px' }}>
+        {/* Notification card */}
+        <div style={{
+          background: '#fff',
+          borderRadius: 20,
+          padding: '18px',
+          boxShadow: '0 4px 20px rgba(249,115,22,0.15)',
+          border: `2px solid ${C.orange}`,
+          marginBottom: 20,
+        }}>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            <div style={{
+              width: 48, height: 48, borderRadius: 14,
+              background: C.orangeLt,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 24, flexShrink: 0,
+            }}>📦</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <p style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Pacote recebido agora!</p>
+                <span style={{ fontSize: 11, color: C.sub, marginLeft: 8 }}>agora</span>
+              </div>
+              <p style={{ fontSize: 13, color: C.sub, marginTop: 3, lineHeight: 1.4 }}>Pacote da Shopee chegou e está seguro no seu PegaBox.</p>
+              <div style={{ marginTop: 10 }}>
+                <button
+                  onClick={onSchedule}
+                  style={{
+                    background: C.orange, color: '#fff',
+                    border: 'none', borderRadius: 10,
+                    padding: '8px 16px', fontSize: 13, fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >Confirmar entrega</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Cadastrar entrega */}
+        <button
+          onClick={onSchedule}
+          style={{
+            width: '100%',
+            background: '#fff',
+            border: `1.5px dashed ${C.orange}`,
+            borderRadius: 16,
+            padding: '14px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            cursor: 'pointer',
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: C.orangeLt, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Icon name="CalendarPlus" size={20} color={C.orange} />
+          </div>
+          <div style={{ textAlign: 'left' }}>
+            <p style={{ fontSize: 14, fontWeight: 700, color: C.orange }}>Cadastrar entrega</p>
+            <p style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>Registre uma entrega que está a caminho</p>
+          </div>
+          <Icon name="ChevronRight" size={18} color={C.grayMd} />
+        </button>
+
+        {/* Today's deliveries */}
+        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Entregas de hoje</h2>
+          <span style={{ fontSize: 13, color: C.blue, fontWeight: 600 }}>3 pacotes</span>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {DELIVERIES_TODAY.map(d => (
+            <div key={d.id} style={{
+              background: '#fff',
+              borderRadius: 16,
+              padding: '14px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
+            }}>
+              <div style={{
+                width: 42, height: 42, borderRadius: 12,
+                background: C.gray,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 20, flexShrink: 0,
+              }}>{d.icon}</div>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{d.carrier}</p>
+                <p style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>{d.time}</p>
+              </div>
+              <div style={{
+                background: d.status === 'Retirado' ? '#DCFCE7' : C.orangeLt,
+                color: d.status === 'Retirado' ? '#166534' : '#9A3412',
+                borderRadius: 8,
+                padding: '4px 10px',
+                fontSize: 11,
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+              }}>{d.status}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREEN 2: HISTORY
+// ══════════════════════════════════════════════════════════════
+function HistoryScreen() {
+  const [filter, setFilter] = useState('Todos');
+  const filters = ['Todos', 'Esta semana', 'Este mês'];
+
+  const filtered = filter === 'Esta semana'
+    ? HISTORY.filter(h => h.date.startsWith('26/04') || h.date.startsWith('25/04') || h.date.startsWith('24/04') || h.date.startsWith('23/04'))
+    : HISTORY;
+
+  return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC' }}>
+      {/* Header */}
+      <div style={{ background: '#fff', padding: '12px 20px 16px', borderBottom: '1px solid #F1F5F9' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text }}>Histórico</h1>
+        <p style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>Todas as suas entregas</p>
+
+        {/* Filters */}
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+          {filters.map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              style={{
+                padding: '7px 14px',
+                borderRadius: 20,
+                border: 'none',
+                background: filter === f ? C.blue : C.gray,
+                color: filter === f ? '#fff' : C.sub,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+              }}
+            >{f}</button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ padding: '16px 20px 90px' }}>
+        {filtered.length === 0 ? (
+          <div style={{ textAlign: 'center', paddingTop: 60 }}>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📭</div>
+            <p style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Nenhum pacote aqui</p>
+            <p style={{ fontSize: 14, color: C.sub, marginTop: 6 }}>Seus pacotes vão aparecer aqui quando chegarem.</p>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {filtered.map(item => (
+              <div key={item.id} style={{
+                background: '#fff',
+                borderRadius: 16,
+                padding: '14px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
+              }}>
+                <div style={{
+                  width: 44, height: 44, borderRadius: 12,
+                  background: C.gray,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 22, flexShrink: 0,
+                }}>{item.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{item.carrier}</p>
+                  <p style={{ fontSize: 12, color: C.sub, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.desc}</p>
+                  <p style={{ fontSize: 11, color: C.grayMd, marginTop: 2 }}>{item.date}</p>
+                </div>
+                <div style={{
+                  background: item.status === 'Retirado' ? '#DCFCE7' : C.orangeLt,
+                  color: item.status === 'Retirado' ? '#166534' : '#9A3412',
+                  borderRadius: 8,
+                  padding: '4px 10px',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}>{item.status}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREEN 3: ACCESSIBILITY
+// ══════════════════════════════════════════════════════════════
+function AccessibilityScreen() {
+  const [settings, setSettings] = useState({
+    voice:     false,
+    flash:     false,
+    vibration: true,
+    fontLg:    false,
+    contrast:  false,
+  });
+
+  const toggle = (key) => setSettings(s => ({ ...s, [key]: !s[key] }));
+
+  const items = [
+    {
+      key: 'voice',
+      icon: 'Volume2',
+      title: 'Notificação por voz',
+      desc: 'Anuncia chegadas via Alexa ou Google Home',
+      badge: 'Alexa • Google Home',
+    },
+    {
+      key: 'flash',
+      icon: 'Zap',
+      title: 'Alerta visual (piscadas)',
+      desc: 'A tela pisca quando um pacote é recebido',
+      badge: null,
+    },
+    {
+      key: 'vibration',
+      icon: 'Smartphone',
+      title: 'Vibração intensa',
+      desc: 'Vibração forte no celular ao receber entrega',
+      badge: null,
+    },
+    {
+      key: 'fontLg',
+      icon: 'Type',
+      title: 'Fonte aumentada',
+      desc: 'Aumenta o tamanho do texto em todo o app',
+      badge: null,
+    },
+    {
+      key: 'contrast',
+      icon: 'SunMoon',
+      title: 'Alto contraste',
+      desc: 'Melhora a legibilidade para baixa visão',
+      badge: 'Premium',
+    },
+  ];
+
+  return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC' }}>
+      {/* Header */}
+      <div style={{
+        background: `linear-gradient(135deg, ${C.blue} 0%, #1D4ED8 100%)`,
+        padding: '16px 20px 30px',
+        borderRadius: '0 0 28px 28px',
+      }}>
+        <h1 style={{ color: '#fff', fontSize: 22, fontWeight: 800 }}>Acessibilidade</h1>
+        <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14, marginTop: 6, lineHeight: 1.5, maxWidth: 280 }}>
+          PegaBox foi feito para todos. Personalize sua experiência.
+        </p>
+      </div>
+
+      <div style={{ padding: '20px 20px 90px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {items.map(item => (
+          <div key={item.key} style={{
+            background: '#fff',
+            borderRadius: 20,
+            padding: '18px 18px',
+            boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{
+                width: 46, height: 46, borderRadius: 14,
+                background: settings[item.key] ? C.blueLt : C.gray,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0,
+                transition: 'background 0.25s',
+              }}>
+                <Icon name={item.icon} size={22} color={settings[item.key] ? C.blue : C.grayMd} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{item.title}</p>
+                  {item.badge && (
+                    <span style={{
+                      background: item.badge === 'Premium' ? C.orangeLt : C.blueLt,
+                      color: item.badge === 'Premium' ? C.orange : C.blue,
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: 6,
+                    }}>{item.badge}</span>
+                  )}
+                </div>
+                <p style={{ fontSize: 13, color: C.sub, marginTop: 3, lineHeight: 1.4 }}>{item.desc}</p>
+              </div>
+              <Toggle on={settings[item.key]} onChange={() => toggle(item.key)} />
+            </div>
+          </div>
+        ))}
+
+        {/* Info banner */}
+        <div style={{
+          background: C.blueLt,
+          borderRadius: 16,
+          padding: '16px',
+          display: 'flex',
+          gap: 12,
+          alignItems: 'flex-start',
+          marginTop: 4,
+        }}>
+          <Icon name="Info" size={20} color={C.blue} />
+          <p style={{ fontSize: 13, color: C.blue, lineHeight: 1.5, fontWeight: 500 }}>
+            Recursos de acessibilidade são desenvolvidos em parceria com a comunidade PcD. Sugira melhorias no suporte.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREEN 4: PLAN
+// ══════════════════════════════════════════════════════════════
+function PlanScreen() {
+  const [currentPlan, setCurrentPlan] = useState('familia');
+  const [confirming, setConfirming] = useState(null);
+
+  return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC' }}>
+      <div style={{ padding: '16px 20px 10px' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text }}>Seu Plano</h1>
+        <p style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>Escolha o melhor para você</p>
+      </div>
+
+      {/* Plans vertical column */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '4px 20px 8px' }}>
+        {PLANS.map(plan => {
+          const isCurrent = plan.id === currentPlan;
+          return (
+            <div key={plan.id} style={{
+              background: isCurrent ? C.blue : '#fff',
+              borderRadius: 24,
+              padding: '20px 20px 18px',
+              border: plan.popular && !isCurrent ? `2px solid ${C.orange}` : isCurrent ? 'none' : '2px solid transparent',
+              boxShadow: isCurrent ? `0 8px 30px rgba(30,64,175,0.3)` : '0 2px 12px rgba(0,0,0,0.07)',
+              position: 'relative',
+              transition: 'all 0.3s',
+            }}>
+              {plan.popular && !isCurrent && (
+                <div style={{
+                  position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)',
+                  background: C.orange, color: '#fff', fontSize: 11, fontWeight: 800,
+                  padding: '4px 14px', borderRadius: 10,
+                  whiteSpace: 'nowrap',
+                }}>MAIS POPULAR</div>
+              )}
+              {isCurrent && (
+                <div style={{
+                  position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)',
+                  background: '#10B981', color: '#fff', fontSize: 11, fontWeight: 800,
+                  padding: '4px 14px', borderRadius: 10,
+                  whiteSpace: 'nowrap',
+                }}>PLANO ATUAL</div>
+              )}
+
+              <h3 style={{ fontSize: 18, fontWeight: 800, color: isCurrent ? '#fff' : C.text }}>{plan.name}</h3>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 8 }}>
+                <span style={{ fontSize: 12, color: isCurrent ? 'rgba(255,255,255,0.7)' : C.sub, fontWeight: 500 }}>R$</span>
+                <span style={{ fontSize: 28, fontWeight: 800, color: isCurrent ? '#fff' : C.text }}>{plan.price}</span>
+                <span style={{ fontSize: 12, color: isCurrent ? 'rgba(255,255,255,0.7)' : C.sub }}>/mês</span>
+              </div>
+
+              <div style={{ height: 1, background: isCurrent ? 'rgba(255,255,255,0.15)' : '#F1F5F9', margin: '16px 0' }} />
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 12px' }}>
+                {plan.features.map((f, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start' }}>
+                    <div style={{
+                      width: 17, height: 17, borderRadius: 9, flexShrink: 0, marginTop: 1,
+                      background: isCurrent ? 'rgba(255,255,255,0.25)' : '#DCFCE7',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <Icon name="Check" size={10} color={isCurrent ? '#fff' : '#166534'} strokeWidth={2.5} />
+                    </div>
+                    <span style={{ fontSize: 12, color: isCurrent ? 'rgba(255,255,255,0.85)' : C.sub, lineHeight: 1.35 }}>{f}</span>
+                  </div>
+                ))}
+                {plan.missing.map((f, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', opacity: 0.35 }}>
+                    <div style={{
+                      width: 17, height: 17, borderRadius: 9, flexShrink: 0, marginTop: 1,
+                      background: '#F3F4F6',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <Icon name="X" size={10} color={C.grayMd} strokeWidth={2.5} />
+                    </div>
+                    <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.35 }}>{f}</span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                onClick={() => !isCurrent && setConfirming(plan)}
+                style={{
+                  marginTop: 20,
+                  width: '100%',
+                  padding: '12px',
+                  borderRadius: 14,
+                  border: 'none',
+                  background: isCurrent ? 'rgba(255,255,255,0.2)' : C.orange,
+                  color: isCurrent ? 'rgba(255,255,255,0.7)' : '#fff',
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: isCurrent ? 'default' : 'pointer',
+                  transition: 'all 0.2s',
+                }}
+              >{isCurrent ? 'Plano atual' : 'Mudar plano'}</button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ padding: '12px 20px 90px' }}>
+        <div style={{
+          background: '#fff', borderRadius: 16, padding: '16px',
+          display: 'flex', gap: 12, alignItems: 'flex-start',
+          boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
+        }}>
+          <Icon name="ShieldCheck" size={20} color={C.blue} />
+          <div>
+            <p style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Garantia de 30 dias</p>
+            <p style={{ fontSize: 13, color: C.sub, marginTop: 3, lineHeight: 1.4 }}>Cancele a qualquer momento sem taxa. Sem fidelidade.</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Confirm modal */}
+      {confirming && (
+        <div className="modal-backdrop" onClick={() => setConfirming(null)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+            <div style={{ width: 40, height: 4, background: '#E5E7EB', borderRadius: 2, margin: '0 auto 20px' }} />
+            <h3 style={{ fontSize: 18, fontWeight: 800, color: C.text }}>Mudar para {confirming.name}?</h3>
+            <p style={{ fontSize: 14, color: C.sub, marginTop: 6, lineHeight: 1.5 }}>
+              Você será cobrado R$ {confirming.price}/mês a partir do próximo ciclo. Pode cancelar quando quiser.
+            </p>
+            <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
+              <button onClick={() => setConfirming(null)} style={{
+                flex: 1, padding: '14px', borderRadius: 14, border: 'none',
+                background: C.gray, color: C.text, fontSize: 15, fontWeight: 700, cursor: 'pointer',
+              }}>Cancelar</button>
+              <button onClick={() => { setCurrentPlan(confirming.id); setConfirming(null); }} style={{
+                flex: 1, padding: '14px', borderRadius: 14, border: 'none',
+                background: C.orange, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer',
+              }}>Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREEN 5: FAMILY
+// ══════════════════════════════════════════════════════════════
+function FamilyScreen() {
+  const [members, setMembers] = useState(FAMILY);
+  const [showInvite, setShowInvite] = useState(false);
+  const [email, setEmail] = useState('');
+  const [editingId, setEditingId] = useState(null);
+
+  const togglePerm = (memberId, perm) => {
+    setMembers(ms => ms.map(m =>
+      m.id === memberId ? { ...m, [perm]: !m[perm] } : m
+    ));
+  };
+
+  const PERMS = [
+    { key: 'canOpen',    label: 'Abrir locker' },
+    { key: 'canNotify',  label: 'Notificações' },
+    { key: 'canHistory', label: 'Ver histórico' },
+  ];
+
+  return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC' }}>
+      <div style={{ padding: '16px 20px', background: '#fff', borderBottom: '1px solid #F1F5F9' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text }}>Família</h1>
+        <p style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>{members.length} membros com acesso</p>
+      </div>
+
+      <div style={{ padding: '16px 20px 90px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {members.map(m => (
+          <div key={m.id} style={{
+            background: '#fff',
+            borderRadius: 20,
+            padding: '16px',
+            boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
+          }}>
+            {/* Member header */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{
+                width: 46, height: 46, borderRadius: 23,
+                background: m.color,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 15, fontWeight: 800, color: '#fff', flexShrink: 0,
+              }}>{m.initials}</div>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{m.name}</p>
+                <p style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>{m.role}</p>
+              </div>
+              <button
+                onClick={() => setEditingId(editingId === m.id ? null : m.id)}
+                style={{
+                  background: editingId === m.id ? C.blueLt : C.gray,
+                  border: 'none', borderRadius: 10, padding: '7px 12px',
+                  cursor: 'pointer', color: editingId === m.id ? C.blue : C.sub,
+                  fontSize: 12, fontWeight: 600,
+                }}
+              >{editingId === m.id ? 'Fechar' : 'Permissões'}</button>
+            </div>
+
+            {/* Permissions */}
+            {editingId === m.id && (
+              <div style={{ marginTop: 14, borderTop: '1px solid #F1F5F9', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {PERMS.map(p => (
+                  <div key={p.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 14, color: C.text, fontWeight: 500 }}>{p.label}</span>
+                    <Toggle
+                      on={m[p.key]}
+                      onChange={() => m.role !== 'Administrador' && togglePerm(m.id, p.key)}
+                    />
+                  </div>
+                ))}
+                {m.role === 'Administrador' && (
+                  <p style={{ fontSize: 12, color: C.grayMd, fontStyle: 'italic' }}>Administradores têm acesso completo.</p>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+
+        {/* Add member button */}
+        <button
+          onClick={() => setShowInvite(true)}
+          style={{
+            background: C.orange,
+            color: '#fff',
+            border: 'none',
+            borderRadius: 16,
+            padding: '16px',
+            fontSize: 15,
+            fontWeight: 700,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            boxShadow: '0 4px 16px rgba(249,115,22,0.35)',
+          }}
+        >
+          <Icon name="UserPlus" size={18} color="#fff" />
+          + Adicionar membro
+        </button>
+      </div>
+
+      {/* Invite sheet */}
+      {showInvite && (
+        <div className="modal-backdrop" onClick={() => setShowInvite(false)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+            <div style={{ width: 40, height: 4, background: '#E5E7EB', borderRadius: 2, margin: '0 auto 20px' }} />
+            <h3 style={{ fontSize: 18, fontWeight: 800, color: C.text }}>Convidar membro</h3>
+            <p style={{ fontSize: 13, color: C.sub, marginTop: 4 }}>Envie o convite por e-mail ou compartilhe o link</p>
+
+            <div style={{ marginTop: 20 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: C.text, display: 'block', marginBottom: 6 }}>E-mail</label>
+              <input
+                type="email"
+                placeholder="nome@email.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                style={{
+                  width: '100%', padding: '13px 16px',
+                  borderRadius: 14, border: `1.5px solid ${email ? C.blue : '#E5E7EB'}`,
+                  fontSize: 15, outline: 'none',
+                  fontFamily: 'inherit',
+                  transition: 'border-color 0.2s',
+                }}
+              />
+            </div>
+
+            <button
+              onClick={() => setShowInvite(false)}
+              style={{
+                width: '100%', marginTop: 14,
+                padding: '14px', borderRadius: 14,
+                border: 'none', background: C.orange,
+                color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer',
+              }}
+            >Enviar convite</button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
+              <div style={{ flex: 1, height: 1, background: '#E5E7EB' }} />
+              <span style={{ fontSize: 13, color: C.grayMd }}>ou</span>
+              <div style={{ flex: 1, height: 1, background: '#E5E7EB' }} />
+            </div>
+
+            <button style={{
+              width: '100%', padding: '14px', borderRadius: 14,
+              border: `1.5px solid ${C.blue}`,
+              background: C.blueLt, color: C.blue,
+              fontSize: 15, fontWeight: 700, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            }}>
+              <Icon name="Link" size={16} color={C.blue} />
+              Copiar link de convite
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREEN 6: AGENDAR ENTREGA
+// ══════════════════════════════════════════════════════════════
+const CARRIERS = ['Mercado Envios', 'Shopee', 'Amazon', 'Magalu', 'iFood Entrega', 'Outro'];
+const TIME_SLOTS = ['07:00–10:00', '10:00–13:00', '13:00–17:00', '17:00–21:00'];
+
+function ScheduleScreen({ onBack }) {
+  const [step, setStep] = useState(1); // 1=form, 2=success
+  const [carrier, setCarrier] = useState('');
+  const [date, setDate] = useState('');
+  const [slot, setSlot] = useState('');
+  const [desc, setDesc] = useState('');
+  const [notes, setNotes] = useState('');
+  const [notify, setNotify] = useState(true);
+  const [errors, setErrors] = useState({});
+
+  const validate = () => {
+    const e = {};
+    if (!carrier) e.carrier = true;
+    if (!date) e.date = true;
+    if (!slot) e.slot = true;
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const today = new Date().toISOString().split('T')[0];
+
+  if (step === 2) return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 32px' }}>
+      <div style={{ width: 80, height: 80, borderRadius: 40, background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+        <Icon name="CalendarCheck" size={38} color="#166534" />
+      </div>
+      <h2 style={{ fontSize: 22, fontWeight: 800, color: C.text, textAlign: 'center' }}>Entrega cadastrada!</h2>
+      <p style={{ fontSize: 14, color: C.sub, textAlign: 'center', marginTop: 8, lineHeight: 1.6 }}>
+        Seu PegaBox está preparado para receber o pacote da <strong>{carrier}</strong>. Você será notificado quando ele chegar.
+      </p>
+
+      <div style={{ width: '100%', background: '#fff', borderRadius: 20, padding: '18px', marginTop: 28, boxShadow: '0 2px 12px rgba(0,0,0,0.07)' }}>
+        {[
+          { label: 'Transportadora', value: carrier, icon: 'Truck' },
+          { label: 'Data', value: date ? new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }) : '', icon: 'Calendar' },
+          { label: 'Horário previsto', value: slot, icon: 'Clock' },
+          ...(desc ? [{ label: 'Produto', value: desc, icon: 'Package' }] : []),
+        ].map((row, i) => (
+          <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', paddingBottom: i < 2 ? 14 : 0, marginBottom: i < 2 ? 14 : 0, borderBottom: i < 2 ? '1px solid #F1F5F9' : 'none' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: C.blueLt, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Icon name={row.icon} size={18} color={C.blue} />
+            </div>
+            <div>
+              <p style={{ fontSize: 11, color: C.grayMd, fontWeight: 500 }}>{row.label}</p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: C.text, textTransform: row.label === 'Data' ? 'capitalize' : 'none' }}>{row.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button onClick={onBack} style={{ width: '100%', marginTop: 24, padding: '15px', borderRadius: 16, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+        Voltar ao início
+      </button>
+      <button onClick={() => { setStep(1); setCarrier(''); setDate(''); setSlot(''); setDesc(''); setNotes(''); }} style={{ width: '100%', marginTop: 10, padding: '15px', borderRadius: 16, border: 'none', background: C.gray, color: C.text, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+        Agendar outra
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="screen-content screen-enter" style={{ background: '#F8FAFC' }}>
+      {/* Header */}
+      <div style={{ background: '#fff', padding: '10px 20px 16px', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={onBack} style={{ background: C.gray, border: 'none', borderRadius: 10, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+          <Icon name="ChevronLeft" size={20} color={C.text} />
+        </button>
+        <div>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text }}>Nova entrega esperada</h1>
+          <p style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>Cadastre uma entrega que está a caminho</p>
+        </div>
+      </div>
+
+      <div style={{ padding: '20px 20px 100px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+        {/* Transportadora */}
+        <div>
+          <label style={{ fontSize: 13, fontWeight: 700, color: C.text, display: 'block', marginBottom: 8 }}>
+            Transportadora <span style={{ color: C.orange }}>*</span>
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {CARRIERS.map(c => (
+              <button
+                key={c}
+                onClick={() => { setCarrier(c); setErrors(e => ({ ...e, carrier: false })); }}
+                style={{
+                  padding: '11px 14px',
+                  borderRadius: 14,
+                  border: `2px solid ${carrier === c ? C.blue : errors.carrier ? '#FCA5A5' : '#E5E7EB'}`,
+                  background: carrier === c ? C.blueLt : '#fff',
+                  color: carrier === c ? C.blue : C.text,
+                  fontSize: 13,
+                  fontWeight: carrier === c ? 700 : 500,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'all 0.18s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                {carrier === c && <Icon name="Check" size={14} color={C.blue} strokeWidth={2.5} />}
+                {c}
+              </button>
+            ))}
+          </div>
+          {errors.carrier && <p style={{ fontSize: 12, color: '#DC2626', marginTop: 5 }}>Selecione uma transportadora</p>}
+        </div>
+
+        {/* Data */}
+        <div>
+          <label style={{ fontSize: 13, fontWeight: 700, color: C.text, display: 'block', marginBottom: 8 }}>
+            Data da entrega <span style={{ color: C.orange }}>*</span>
+          </label>
+          <input
+            type="date"
+            min={today}
+            value={date}
+            onChange={e => { setDate(e.target.value); setErrors(er => ({ ...er, date: false })); }}
+            style={{
+              width: '100%', padding: '13px 16px',
+              borderRadius: 14,
+              border: `2px solid ${date ? C.blue : errors.date ? '#FCA5A5' : '#E5E7EB'}`,
+              fontSize: 15, outline: 'none', fontFamily: 'inherit',
+              background: '#fff', color: C.text,
+              transition: 'border-color 0.18s',
+            }}
+          />
+          {errors.date && <p style={{ fontSize: 12, color: '#DC2626', marginTop: 5 }}>Escolha a data</p>}
+        </div>
+
+        {/* Horário */}
+        <div>
+          <label style={{ fontSize: 13, fontWeight: 700, color: C.text, display: 'block', marginBottom: 8 }}>
+            Janela de horário <span style={{ color: C.orange }}>*</span>
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {TIME_SLOTS.map(s => (
+              <button
+                key={s}
+                onClick={() => { setSlot(s); setErrors(e => ({ ...e, slot: false })); }}
+                style={{
+                  padding: '12px 10px',
+                  borderRadius: 14,
+                  border: `2px solid ${slot === s ? C.orange : errors.slot ? '#FCA5A5' : '#E5E7EB'}`,
+                  background: slot === s ? C.orangeLt : '#fff',
+                  color: slot === s ? C.orange : C.text,
+                  fontSize: 13,
+                  fontWeight: slot === s ? 700 : 500,
+                  cursor: 'pointer',
+                  transition: 'all 0.18s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                }}
+              >
+                <Icon name="Clock" size={14} color={slot === s ? C.orange : C.grayMd} />
+                {s}
+              </button>
+            ))}
+          </div>
+          {errors.slot && <p style={{ fontSize: 12, color: '#DC2626', marginTop: 5 }}>Selecione um horário</p>}
+        </div>
+
+        {/* Descrição */}
+        <div>
+          <label style={{ fontSize: 13, fontWeight: 700, color: C.text, display: 'block', marginBottom: 8 }}>
+            Descrição do produto <span style={{ fontSize: 12, color: C.grayMd, fontWeight: 400 }}>(opcional)</span>
+          </label>
+          <input
+            type="text"
+            placeholder="Ex: Tênis Nike Air Max"
+            value={desc}
+            onChange={e => setDesc(e.target.value)}
+            style={{
+              width: '100%', padding: '13px 16px',
+              borderRadius: 14,
+              border: `2px solid ${desc ? C.blue : '#E5E7EB'}`,
+              fontSize: 15, outline: 'none', fontFamily: 'inherit',
+              background: '#fff', color: C.text,
+              transition: 'border-color 0.18s',
+            }}
+          />
+        </div>
+
+        {/* Instruções */}
+        <div>
+          <label style={{ fontSize: 13, fontWeight: 700, color: C.text, display: 'block', marginBottom: 8 }}>
+            Instruções especiais <span style={{ fontSize: 12, color: C.grayMd, fontWeight: 400 }}>(opcional)</span>
+          </label>
+          <textarea
+            placeholder="Ex: Produto frágil, manusear com cuidado"
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            rows={3}
+            style={{
+              width: '100%', padding: '13px 16px',
+              borderRadius: 14,
+              border: `2px solid ${notes ? C.blue : '#E5E7EB'}`,
+              fontSize: 14, outline: 'none', fontFamily: 'inherit',
+              background: '#fff', color: C.text,
+              resize: 'none', lineHeight: 1.5,
+              transition: 'border-color 0.18s',
+            }}
+          />
+        </div>
+
+        {/* Notificar toggle */}
+        <div style={{ background: '#fff', borderRadius: 16, padding: '16px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 1px 6px rgba(0,0,0,0.06)' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: C.blueLt, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Icon name="Bell" size={20} color={C.blue} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <p style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Me notificar</p>
+            <p style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>Alerta quando o pacote chegar</p>
+          </div>
+          <Toggle on={notify} onChange={setNotify} />
+        </div>
+
+        {/* Submit */}
+        <button
+          onClick={() => validate() && setStep(2)}
+          style={{
+            width: '100%', padding: '16px',
+            borderRadius: 16, border: 'none',
+            background: `linear-gradient(135deg, ${C.orange}, #EA580C)`,
+            color: '#fff', fontSize: 16, fontWeight: 700,
+            cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            boxShadow: '0 6px 20px rgba(249,115,22,0.35)',
+          }}
+        >
+          <Icon name="CalendarCheck" size={20} color="#fff" />
+          Confirmar agendamento
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// OPEN LOCKER MODAL
+// ══════════════════════════════════════════════════════════════
+function LockerModal({ onClose }) {
+  const [step, setStep] = useState(0); // 0=confirm, 1=opening, 2=open
+
+  useEffect(() => {
+    if (step === 1) {
+      const t = setTimeout(() => setStep(2), 1800);
+      return () => clearTimeout(t);
+    }
+  }, [step]);
+
+  return (
+    <div className="modal-backdrop" style={{ alignItems: 'center', justifyContent: 'center' }} onClick={step === 2 ? onClose : undefined}>
+      <div style={{
+        background: '#fff',
+        borderRadius: 28,
+        padding: '32px 28px',
+        width: '85%',
+        textAlign: 'center',
+        animation: 'sheetUp 0.3s cubic-bezier(0.4,0,0.2,1) forwards',
+      }} onClick={e => e.stopPropagation()}>
+        {step === 0 && (<>
+          <div style={{
+            width: 72, height: 72, borderRadius: 36, background: C.orangeLt,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 16px',
+          }}>
+            <Icon name="Lock" size={32} color={C.orange} />
+          </div>
+          <h3 style={{ fontSize: 20, fontWeight: 800, color: C.text }}>Abrir locker?</h3>
+          <p style={{ fontSize: 14, color: C.sub, marginTop: 6, lineHeight: 1.5 }}>
+            O compartimento vai abrir por 30 segundos e fechar automaticamente.
+          </p>
+          <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
+            <button onClick={onClose} style={{
+              flex: 1, padding: '13px', borderRadius: 14, border: 'none',
+              background: C.gray, color: C.text, fontSize: 15, fontWeight: 700, cursor: 'pointer',
+            }}>Cancelar</button>
+            <button onClick={() => setStep(1)} style={{
+              flex: 1, padding: '13px', borderRadius: 14, border: 'none',
+              background: C.orange, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer',
+            }}>Abrir</button>
+          </div>
+        </>)}
+
+        {step === 1 && (<>
+          <div style={{
+            width: 72, height: 72, borderRadius: 36, background: C.blueLt,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 16px',
+            animation: 'spin 1s linear infinite',
+          }}>
+            <Icon name="Loader2" size={32} color={C.blue} />
+          </div>
+          <style>{`@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }`}</style>
+          <h3 style={{ fontSize: 20, fontWeight: 800, color: C.text }}>Abrindo...</h3>
+          <p style={{ fontSize: 14, color: C.sub, marginTop: 6 }}>Aguarde um momento</p>
+        </>)}
+
+        {step === 2 && (<>
+          <div style={{
+            width: 72, height: 72, borderRadius: 36, background: '#DCFCE7',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 16px',
+          }}>
+            <Icon name="Unlock" size={32} color="#166534" />
+          </div>
+          <h3 style={{ fontSize: 20, fontWeight: 800, color: C.text }}>Locker aberto!</h3>
+          <p style={{ fontSize: 14, color: C.sub, marginTop: 6, lineHeight: 1.5 }}>
+            Retire seus pacotes. O locker fecha em <strong>30 segundos</strong>.
+          </p>
+          <button onClick={onClose} style={{
+            width: '100%', marginTop: 24, padding: '14px', borderRadius: 14,
+            border: 'none', background: '#10B981', color: '#fff',
+            fontSize: 15, fontWeight: 700, cursor: 'pointer',
+          }}>Entendido</button>
+        </>)}
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// ROOT APP
+// ══════════════════════════════════════════════════════════════
+function App() {
+  const [screen, setScreen] = useState('home');
+  const [showSchedule, setShowSchedule] = useState(false);
+
+  const SCREENS = {
+    home:          <HomeScreen onSchedule={() => setShowSchedule(true)} />,
+    history:       <HistoryScreen />,
+    family:        <FamilyScreen />,
+    accessibility: <AccessibilityScreen />,
+    plan:          <PlanScreen />,
+  };
+
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: '100vh',
+      background: 'radial-gradient(ellipse at 60% 30%, #1e3a8a 0%, #0f172a 70%)',
+      padding: 20,
+    }}>
+      {/* Phone frame */}
+      <div className="phone-frame">
+        <div className="phone-screen">
+          <StatusBar />
+
+          {/* Screen content */}
+          <div style={{ flex: 1, position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            {showSchedule
+              ? <ScheduleScreen key="schedule" onBack={() => setShowSchedule(false)} />
+              : React.cloneElement(SCREENS[screen], { key: screen })
+            }
+          </div>
+
+          {!showSchedule && <BottomNav active={screen} onNav={(id) => setScreen(id)} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
